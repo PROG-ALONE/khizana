@@ -757,6 +757,9 @@ function donut(segs,o={}){
 const compact=n=>{n=+n||0;const a=Math.abs(n);if(a>=1e9)return dg((n/1e9).toFixed(1).replace(/\.0$/,''))+' مليار';if(a>=1e6)return dg((n/1e6).toFixed(a>=1e7?1:2).replace(/\.?0+$/,''))+' مليون';if(a>=1e3)return dg(Math.round(n/1e3))+' ألف';return fmtN(n)};
 
 /* ---------- animations ---------- */
+/* Test-only mode: ?test=1 makes number rendering deterministic so automated
+   checks can read settled values. It does not touch stored data or normal use. */
+const TEST_MODE = new URLSearchParams(location.search).has('test');
 function countUp(el){
   const to=+el.dataset.count,pre=el.dataset.pre||'',suf=el.dataset.suf||'',dec=+el.dataset.dec||0,dur=1250,t0=performance.now();
   cancelAnimationFrame(el._raf);
@@ -797,7 +800,7 @@ function render(anim){
   const r=$('#view');r.innerHTML=html;layoutWide(r);
   r.style.animation='none';void r.offsetWidth;r.style.animation=anim?'':'none';
   $$('nav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===(NAV_OF[VIEW]||VIEW)));
-  if(anim)animate(r,true);else finalize(r);bindFx(r);
+  if(anim && !TEST_MODE)animate(r,true);else finalize(r);bindFx(r);
 }
 /* wide screens: keep header blocks full width, spread the remaining sections over two balanced columns */
 const WIDE_FULL=['page-title','back','month','hero','banner','note','seg','w','kpis'];
@@ -2557,6 +2560,12 @@ function splash(){const s=document.createElement('div');s.id='splash';s.innerHTM
   document.body.appendChild(s);setTimeout(()=>s.classList.add('out'),1300);setTimeout(()=>s.remove(),1900)}
 load();BOOTED=true;VM=NOWK().split('-').map(Number);applyTheme();greet();buildSideNav();splash();render(true);syncBadge();setTimeout(()=>syncNow(),1500);if(storyShould())setTimeout(storyStart,1750);else setTimeout(()=>{if(!$('#sheet').classList.contains('on'))installGuide()},2300);
 matchMedia('(prefers-color-scheme: dark)').addEventListener&&matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+if(TEST_MODE)window.__KHIZANA_TEST__=Object.freeze({
+  stats(){return $$('.stat').map(e=>({label:e.querySelector('small')?.textContent||'',dataCount:e.querySelector('.num')?.dataset.count??null,text:e.querySelector('.num')?.textContent||''}))},
+  txSum(){return sum(S.tx.filter(x=>x.type==='expense'&&inRange(x.date,...monthRange(...VM))),txIQD)},
+  tx(){return JSON.parse(JSON.stringify(S.tx))},
+  mode(){return S.settings.mode}
+});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>

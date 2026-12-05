@@ -94,3 +94,34 @@
 - الحالة المحلية تُخزَّن كاملة في `localStorage` (كما كانت) وتُزامَن كـJSONB. هذا يحفظ منطق الحسابات كما هو، ويجعل المزامنة ذرّية لكل مستخدم.
 - `khizana_states` صف واحد لكل مستخدم: أبسط وأكثر أماناً في حلّ التعارض من مزامنة كل جدول على حدة.
 - لم تُستخدم Edge Functions أو Storage: لا حاجة فعلية حالياً (لا ملفات ولا عمليات سرية).
+
+---
+
+## جلسة 2 — إكمال المنتج (5 كانون الأول 2026)
+
+### ما تم إنجازه فعلياً
+
+- **OAuth robustness**: معالجة أخطاء OAuth (إلغاء/فشل) المُعادة في عنوان URL، وتنظيف `?code=`/`#access_token` بعد نجاح الدخول، وحراسة `boot()` ضد `startCloud` مزدوج.
+- **مزامنة**: `switchToAccount` يعيد `updatedAt` now (إصلاح typecheck)، و`startCloud` يستدعي `void syncNow`.
+- **لوحة الحساب**: حفظ البريد لزر «إعادة إرسال التأكيد» في شاشة «تحقق من بريدك»، وعرض البريد في الملاحظة.
+- **Git**: commit محلي على `dev/phase6` (35 ملفاً) — **لم يُدفع**.
+- **Build**: `tsc --noEmit && vite build` ✅ (54 وحدة، 467KB / 146KB مضغوط).
+- **اختبار متصفح**: smoke (فتح لوحة الحساب) ✅ Console نظيف.
+
+### ما يحتاج موافقتك (غير مُنفَّذ)
+
+1. **مشروع Supabase**: Project URL + anon key (أو موافقة على إنشاء مشروع).
+2. **تطبيق Migration** (`supabase/migrations/0001_khizana_init.sql`) على المشروع.
+3. **Google OAuth**: Client ID/Secret في Google Cloud Console + Supabase Provider، وإضافة Redirect URLs.
+4. **Vercel**: Preview Deployment أولاً ثم Production بعد موافقتك.
+5. **Push to GitHub**: `git push origin dev/phase6` (أو PR إلى main).
+6. **قرار تصميمي**: إبقاء «المتابعة دون حساب» كخيار دائم (offline-first).
+
+### اختبارات غير منفذة (تحتاج مشروع حقيقي)
+
+- بريد تأكيد فعلي، Google OAuth end-to-end، استعادة كلمة مرور عبر رابط، تجديد توكن، RLS فعلي، Safari/iOS، تصدير PDF/Excel فعلي.
+
+### خلاصة
+
+- خِزانة now a complete Vite+TS product locally, with Supabase auth/sync code + migration + docs, verified build + browser smoke.
+- All remaining items require your credentials/approval (listed above).

@@ -248,6 +248,7 @@ export class AuthPanel {
     if (!button) return;
 
     if (button.hasAttribute('data-auth-close') || button.hasAttribute('data-auth-guest')) {
+      try { localStorage.setItem('khizana_welcome_seen', '1'); } catch {}
       this.close();
       return;
     }

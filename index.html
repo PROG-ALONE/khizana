@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
+  color-scheme:light;
   --bg:#f5f1e8; --surface:rgba(255,253,247,.86); --surface-solid:#fffdf7; --surface2:#efe8d8;
   --text:#1b1a14; --muted:#7a7462; --line:rgba(166,124,38,.18); --line-strong:rgba(166,124,38,.45);
   --gold:#a67c26; --gold1:#c99a3a; --gold2:#8a6418; --em:#0f6b4f;
@@ -26,6 +27,7 @@
   --goldtext:linear-gradient(120deg,#8a6418,#c99a3a 45%,#8a6418);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
   --bg:#060d0b; --surface:rgba(255,255,255,.035); --surface-solid:#0f1a16; --surface2:rgba(255,255,255,.06);
   --text:#efeadb; --muted:#9a978a; --line:rgba(212,175,95,.13); --line-strong:rgba(212,175,95,.5);
   --gold:#d9b465; --gold1:#f3d68a; --gold2:#b8892f; --em:#22b083;
@@ -34,6 +36,7 @@
   --goldtext:linear-gradient(120deg,#b8892f,#f6dc94 45%,#c99a3a);
 }}
 :root[data-theme="dark"]{
+  color-scheme:dark;
   --bg:#060d0b; --surface:rgba(255,255,255,.035); --surface-solid:#0f1a16; --surface2:rgba(255,255,255,.06);
   --text:#efeadb; --muted:#9a978a; --line:rgba(212,175,95,.13); --line-strong:rgba(212,175,95,.5);
   --gold:#d9b465; --gold1:#f3d68a; --gold2:#b8892f; --em:#22b083;
@@ -771,13 +774,16 @@ const compact=n=>{n=+n||0;const a=Math.abs(n);if(a>=1e9)return dg((n/1e9).toFixe
 /* Test-only mode: ?test=1 makes number rendering deterministic so automated
    checks can read settled values. It does not touch stored data or normal use. */
 const TEST_MODE = new URLSearchParams(location.search).has('test');
+/* احترام تقليل الحركة في JS: تُعرض القيم النهائية فوراً بدل عدّاد متحرك أو تأخير إطارين */
+const rm=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 function countUp(el){
   const to=+el.dataset.count,pre=el.dataset.pre||'',suf=el.dataset.suf||'',dec=+el.dataset.dec||0,dur=1250,t0=performance.now();
   cancelAnimationFrame(el._raf);
+  if(rm()){el.textContent=pre+fmtN(to,dec)+suf;return}
   const step=t=>{const p=Math.min((t-t0)/dur,1),e=p===1?1:1-Math.pow(2,-10*p);
     el.textContent=pre+fmtN(to*e,p===1?dec:0)+suf;if(p<1)el._raf=requestAnimationFrame(step)};
   el._raf=requestAnimationFrame(step)}
-const raf2=f=>requestAnimationFrame(()=>requestAnimationFrame(f));
+const raf2=f=>rm()?f():requestAnimationFrame(()=>requestAnimationFrame(f));
 function fillBars(scope,reset){
   $$('[data-w]',scope).forEach(b=>{if(reset){b.style.transition='none';b.style.width='0';void b.offsetWidth;b.style.transition=''}raf2(()=>b.style.width=b.dataset.w+'%')});
   $$('.ring .p',scope).forEach(c=>{if(reset){c.style.transition='none';c.style.strokeDashoffset=97.4;c.getBoundingClientRect();c.style.transition=''}raf2(()=>c.style.strokeDashoffset=97.4*(1-clamp(+c.dataset.p,0,100)/100))});

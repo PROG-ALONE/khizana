@@ -1815,6 +1815,9 @@ function cellF(v,ty){if(v===''||v==null)return '';switch(ty){case 'm':return `<s
 function secSummary(f,t){const T=totals(f,t),tb=totalBalance();
   return {title:'الملخص المالي',kv:[['الدخل',T.income,'m'],['المصروف',T.expense,'m'],['الصافي',T.income-T.expense,'m'],['الادخار (أهداف + جمعيات)',T.save-T.unsave,'m'],
     ['إجمالي الأرصدة الآن',tb,'m'],['بالدولار ≈',tb/S.settings.rate,'u'],['سعر الصرف',S.settings.rate,'n'],['عدد الحركات',S.tx.filter(x=>inRange(x.date,f,t)).length,'n']]}}
+/* النمط البسيط لا يسجّل الراتب كحركة ولا يستخدم المحافظ: نلخص من الراتب الثابت بدل أرصدة سالبة */
+function secSimple(f,t){const sal=Math.max(0,+S.settings.fixedSalary||0),ex=sumTx(x=>x.type==='expense'&&inRange(x.date,f,t));
+  return {title:'ملخص الراتب',kv:[['الراتب الشهري الثابت',sal,'m'],['المصروف',ex,'m'],['المتبقي',sal-ex,'m'],['عدد حركات الصرف',S.tx.filter(x=>x.type==='expense'&&inRange(x.date,f,t)).length,'n']]}}
 function secWallets(f,t,wid){const ws=wid?S.wallets.filter(w=>w.id===wid):S.wallets;
   const rows=ws.map(w=>{const before=bal(w,ymd(new Date(parseD(f).getTime()-864e5))),xs=S.tx.filter(x=>inRange(x.date,f,t));
     const inn=sum(xs,x=>Math.max(0,walletDelta(x,w.id))),out=sum(xs,x=>Math.max(0,-walletDelta(x,w.id)));
@@ -1893,7 +1896,8 @@ function secTrust(){const names=[...new Set(S.debts.filter(d=>d.dir==='lent').ma
 function buildReport(scope,f,t,o={}){
   const R={title:SCOPE_T[scope]||'تقرير',scope,sections:[]},P=(...a)=>a.flat().forEach(s=>s&&R.sections.push(s));
   switch(scope){
-    case 'all':P(secSummary(f,t),secCats(f,t),secCats(f,t,'income'),secBenef(f,t),secWallets(f,t),sadaqaTx(f,t).length?secSadaqa(f,t):[],zakatCalc().priced?secZakat():[],S.people.length?secFamily(f,t):null,S.commits.length?secCommits(f,t):null,S.goals.length?secGoals():null,
+    case 'all':if(S.settings.mode==='simple'){P(secSimple(f,t),secCats(f,t),secBenef(f,t),secTx(f,t));break}
+      P(secSummary(f,t),secCats(f,t),secCats(f,t,'income'),secBenef(f,t),secWallets(f,t),sadaqaTx(f,t).length?secSadaqa(f,t):[],zakatCalc().priced?secZakat():[],S.people.length?secFamily(f,t):null,S.commits.length?secCommits(f,t):null,S.goals.length?secGoals():null,
       S.jams.flatMap(j=>secJam(j,f,t)),secProps(f,t),S.invs.length?secInv(f,t):null,S.debts.length?secDebts(f,t):[],secTrust(),secTx(f,t));break;
     case 'home':P(secSummary(f,t),secCats(f,t),secCats(f,t,'income'),secBenef(f,t),secTx(f,t));break;
     case 'sadaqa':P(secSadaqa(f,t));break;

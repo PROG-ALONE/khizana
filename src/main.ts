@@ -10,7 +10,7 @@ const configured = isSupabaseConfigured();
 const panel = new AuthPanel(
   {
     async onSignedIn(session) {
-      try { localStorage.setItem('khizana_welcome_seen', '1'); } catch {}
+      panel.markWelcomeSeen();
       const profile = await ensureProfile(session.user);
       panel.setSignedIn(profile);
       await startCloud(session.user.id);
@@ -82,7 +82,7 @@ async function boot(): Promise<void> {
   if (cloudUserId()) return; // سبقت onAuthStateChange الإقلاع
   const session = await getSession();
   if (session) {
-    try { localStorage.setItem('khizana_welcome_seen', '1'); } catch {}
+    panel.markWelcomeSeen();
     const profile = await ensureProfile(session.user);
     panel.setSignedIn(profile);
     syncBadge(profile.displayName);
@@ -105,15 +105,14 @@ async function boot(): Promise<void> {
   }
 
   // شاشة الدخول عند أول فتح (مع الحفاظ على خيار المتابعة دون حساب).
-  if (configured && !cloudUserId()) {
-    let seen = '';
-    try { seen = localStorage.getItem('khizana_welcome_seen') || ''; } catch {}
-    if (!seen) panel.open('login');
+  if (configured && !cloudUserId() && !panel.isOpen && !panel.hasSeenWelcome()) {
+    panel.open('login');
   }
 }
 
 onAuthChange((event, session) => {
   if (event === 'SIGNED_IN' && session && !cloudUserId()) {
+    panel.markWelcomeSeen();
     void ensureProfile(session.user).then(profile => {
       panel.setSignedIn(profile);
       syncBadge(profile.displayName);

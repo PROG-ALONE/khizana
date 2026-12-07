@@ -2043,3 +2043,9 @@ export { S, save, render, toast, normalize, load, onSave, LS, APP };
 export function setState(next) { S = next; }
 export function rerender(full = true) { render(full); }
 export function notify(message, kind = 'ok') { toast(message, kind); }
+
+/* واجهة اختبار للدوال المالية النقية (لا تُستخدم في واجهة المستخدم). */
+export const khizanaTestApi = Object.freeze({
+  blank, money, fmtN, toIQD, fromIQD, bal, totalBalance, totals, walletDelta, txIQD,
+  addTx, removeTx, monthRange, inRange, toNum, normNum, parseD, mkey, sum,
+});

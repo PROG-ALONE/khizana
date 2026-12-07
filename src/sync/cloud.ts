@@ -1,5 +1,6 @@
 import { getSupabase } from '../lib/supabase';
 import { load, normalize, onSave, rerender, save, setState, toast } from '../app/app';
+import { decideSync } from './merge';
 
 const META_KEY = 'khizana_cloud_v1';
 const TABLE = 'khizana_states';
@@ -203,21 +204,21 @@ export async function syncNow(reason: 'manual' | 'auto' = 'manual'): Promise<voi
     const localTime = Date.parse(meta.updatedAt ?? '0');
     const neverSynced = !meta.updatedAt;
 
-    let useRemote = false;
-    if (neverSynced) {
-      if (isEmpty(local)) {
-        useRemote = true;
-      } else if (!isEmpty(remote.data)) {
-        useRemote = window.confirm(
-          'يوجد على هذا الجهاز بيانات، ويوجد أيضاً بيانات محفوظة في حسابك السحابي.\n\n' +
-          'موافق: استخدام بيانات السحابة (قد تستبدل بيانات هذا الجهاز).\n' +
-          'إلغاء: رفع بيانات هذا الجهاز إلى السحابة.',
-        );
-      }
-    } else if (meta.dirty) {
-      useRemote = false;
-    } else if (remoteTime > localTime) {
-      useRemote = true;
+    const decision = decideSync({
+      neverSynced,
+      dirty: !!meta.dirty,
+      localEmpty: isEmpty(local),
+      remoteEmpty: isEmpty(remote.data),
+      remoteTime,
+      localTime,
+    });
+    let useRemote = decision === 'remote';
+    if (decision === 'ask') {
+      useRemote = window.confirm(
+        'يوجد على هذا الجهاز بيانات، ويوجد أيضاً بيانات محفوظة في حسابك السحابي.\n\n' +
+        'موافق: استخدام بيانات السحابة (قد تستبدل بيانات هذا الجهاز).\n' +
+        'إلغاء: رفع بيانات هذا الجهاز إلى السحابة.',
+      );
     }
 
     if (useRemote) {
